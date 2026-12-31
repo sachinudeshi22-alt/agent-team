@@ -1,0 +1,4 @@
+{
+ "title": "Show which invoices are late",
+ "description": "I can't tell which invoices are late. An unpaid invoice whose due date has passed should say \"Late\" and how many days late it is, like \"Late by 3 days\". An invoice due today is not late, and a paid one never is.\n\nAt the top, next to what is still to come in, show how much of it is late. If nothing is late, leave that out."
+}

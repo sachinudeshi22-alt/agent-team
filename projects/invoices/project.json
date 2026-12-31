@@ -1,0 +1,51 @@
+{
+ "prefixes": [
+  "INV"
+ ],
+ "base": "main",
+ "about": "A small business sends invoices and marks them paid. `server/` is plain Node with no packages and also serves `web/`, which is plain HTML, CSS and JavaScript. Invoices are kept in `data/invoices.json`.",
+ "areas": {
+  "backend": [
+   "server"
+  ],
+  "frontend": [
+   "web"
+  ]
+ },
+ "contract": null,
+ "npm": [],
+ "python": null,
+ "shadcn": null,
+ "databases": [],
+ "reset": [
+  {
+   "cwd": ".",
+   "run": "mkdir -p data && cp .tmp/seed/invoices.json data/invoices.json"
+  }
+ ],
+ "services": [
+  {
+   "name": "app",
+   "var": "WEB_URL",
+   "cwd": ".",
+   "run": "exec node server/index.js",
+   "port": 4200,
+   "ready": "/api/invoices"
+  }
+ ],
+ "env": {
+  "PORT": "4200"
+ },
+ "checks": [
+  {
+   "name": "Tests",
+   "cwd": ".",
+   "run": "npm test"
+  },
+  {
+   "name": "Page script",
+   "cwd": ".",
+   "run": "node --check web/app.js"
+  }
+ ]
+}

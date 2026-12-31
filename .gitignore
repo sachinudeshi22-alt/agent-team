@@ -1,0 +1,13 @@
+.env
+node_modules/
+.venv/
+runs/
+workspaces/
+.pg/
+__pycache__/
+.DS_Store
+panel/dist/
+# Kept on this computer only
+experiments/
+panel/old-look/
+panel/station-look/

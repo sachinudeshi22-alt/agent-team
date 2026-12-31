@@ -1,0 +1,30 @@
+[
+ {
+  "id": 1,
+  "customer": "Northside Dental",
+  "amount": 124000,
+  "due": "2026-11-30",
+  "paid": null
+ },
+ {
+  "id": 2,
+  "customer": "Harbor Books",
+  "amount": 36050,
+  "due": "2026-12-15",
+  "paid": "2026-12-12"
+ },
+ {
+  "id": 3,
+  "customer": "Lumen Studio",
+  "amount": 89999,
+  "due": "2027-02-28",
+  "paid": null
+ },
+ {
+  "id": 4,
+  "customer": "Corner Bakery",
+  "amount": 4500,
+  "due": "2027-03-15",
+  "paid": null
+ }
+]

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Invoices</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+  <main>
+    <h1>Invoices</h1>
+    <p id="total" class="total"></p>
+    <form id="add">
+      <label>Customer <input name="customer" required autocomplete="off"></label>
+      <label>Amount ($) <input name="amount" type="number" min="0.01" step="0.01" required></label>
+      <label>Due <input name="due" type="date" required></label>
+      <button>Add invoice</button>
+    </form>
+    <p id="error" role="alert"></p>
+    <ul id="list"></ul>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+{
+ "prefixes": [
+  "PAY"
+ ],
+ "base": "main",
+ "about": "Customers hold a balance and send money to outside bank accounts. Node, Postgres, no framework. `sim/bank.js` stands in for the partner bank.",
+ "areas": {
+  "backend": [
+   "src",
+   "db",
+   "jobs",
+   "test",
+   "docs",
+   "README.md",
+   "package.json"
+  ]
+ },
+ "contract": null,
+ "npm": [
+  "."
+ ],
+ "python": null,
+ "shadcn": null,
+ "databases": [
+  "postgres"
+ ],
+ "reset": [
+  {
+   "cwd": ".",
+   "run": "npm run -s migrate"
+  }
+ ],
+ "services": [
+  {
+   "name": "API",
+   "var": "API_URL",
+   "cwd": ".",
+   "run": "exec node src/server.js",
+   "port": 4100,
+   "ready": "/health"
+  },
+  {
+   "name": "stand-in bank",
+   "var": "BANK_URL",
+   "cwd": ".",
+   "run": "exec node sim/bank.js",
+   "port": 4120,
+   "ready": "/_health"
+  }
+ ],
+ "env": {
+  "PORT": "4100",
+  "BANK_PORT": "4120",
+  "BANK_TIMEOUT_MS": "1000"
+ },
+ "checks": [
+  {
+   "name": "Tests",
+   "cwd": ".",
+   "run": "npm test"
+  }
+ ]
+}

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Agent team demo</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700&family=Instrument+Sans:wght@400;600&family=Chivo+Mono:wght@400;500&display=swap">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect width='20' height='20' rx='6' fill='%23006b43'/%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.4'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1713);--ink:light-dark(#10231c,#e9f3ee);--soft:light-dark(#e6f4ec,#15271f);--mute:light-dark(#4a6157,#a5bab0);--act:light-dark(#0f7a50,#5fd6a0);--rule:light-dark(#cfe0d7,#294036)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 'Instrument Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ol,ul{margin:0;padding:0}h1,h2,h3{font-family:'Schibsted Grotesk',system-ui,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+
+/* The film. Every size inside is relative to the stage, so it looks the same full screen and in a video. */
+#film{background:#0b3a2b;color:#fff}
+#stage{container-type:size;position:relative;width:min(100%,calc((100vh - 76px)*16/9));aspect-ratio:16/9;margin:auto;overflow:hidden;background:#0b3a2b}
+#in{position:absolute;inset:0;font-size:max(13px,1.9cqw);line-height:1.4}
+#track{position:absolute;top:5%;left:5%;right:5%;display:grid;grid-template-columns:repeat(5,1fr);gap:1.2cqw}
+#track div{border-top:.45em solid #ffffff2e;padding-top:.5em;color:#a9cbbd;font-weight:600;position:relative}
+#track i{position:absolute;left:0;top:-.45em;height:.45em;background:#7fe3b3;width:0}
+#track .on{color:#fff}
+.scene{position:absolute;top:19%;left:5%;right:5%;bottom:19%;display:grid;grid-template-columns:1fr 1fr;gap:4cqw;align-items:center;visibility:hidden}
+#cap{position:absolute;left:5%;right:5%;bottom:5%;font:500 1.65em/1.2 'Schibsted Grotesk',system-ui,sans-serif;text-wrap:balance}
+.card{background:#fff;color:#10231c;border-radius:.9em;padding:1.2em 1.3em}
+.card h3{font-size:1.2em;margin-bottom:.45em}.card small,.dim{color:#4a6157;font-size:max(13px,.88em)}
+.big{font:700 9.4cqw/1 'Schibsted Grotesk',system-ui,sans-serif;letter-spacing:-.04em}.bad{color:#ff9a7f}.ok{color:#7fe3b3}
+.under{color:#a9cbbd;margin-top:.7em}
+.who{display:flex;gap:.9em;align-items:center}.who b{display:block;font:700 1.5em/1.15 'Schibsted Grotesk',sans-serif}.who span{color:#a9cbbd}
+.face{width:4.4em;height:4.4em;flex:none}
+.list{display:grid;gap:.7em}.list .card{padding:.75em 1em;display:grid;grid-template-columns:1fr;gap:.1em}
+.col{display:grid;gap:1.3em}
+code,pre{font-family:'Chivo Mono',ui-monospace,monospace}pre{margin:0;font-size:max(12px,.86em);line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.del{background:#ffe3da;display:block;padding:0 .5em}.add{background:#d3f3e2;display:block;padding:0 .5em}
+.row{display:grid;grid-template-columns:1.6em 1fr auto;gap:.6em;padding:.55em 0;border-top:1px solid #cfe0d7;font-variant-numeric:tabular-nums}.row b{padding:0 .4em;border-radius:.3em}
+.verdict{display:flex;justify-content:space-between;gap:1em;align-items:center;font-weight:600;padding:.75em 1.1em;border-radius:.7em}
+.v-bad{background:#ff9a7f;color:#3b1006}.v-ok{background:#7fe3b3;color:#06301f}
+.press{display:inline-block;margin-top:.9em;background:#0f7a50;color:#fff;font-weight:600;border-radius:.6em;padding:.6em 1.1em}
+#bar{display:flex;gap:8px;align-items:center;max-width:1240px;margin:auto;padding:10px 16px 16px}
+#bar button{height:44px;min-width:44px;padding:0 14px;border:0;border-radius:10px;background:#ffffff1f;color:#fff;font:600 16px 'Instrument Sans',system-ui,sans-serif;cursor:pointer}
+#bar button:hover{background:#ffffff38}#bar #play{background:#7fe3b3;color:#06301f;min-width:88px}
+#seek{flex:1;height:44px;accent-color:#7fe3b3;margin:0 6px}:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
+#film:fullscreen{display:grid;align-content:center}
+
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}.band>*{max-width:1140px;margin-inline:auto}
+h1{font-size:clamp(32px,4.4vw,50px)}.lead{margin-top:14px;font-size:19px;color:var(--mute)}.lead span{display:block;max-width:64ch}
+h2{font-size:clamp(26px,3vw,36px)}
+#stack{list-style:none;margin-top:28px;display:grid;gap:6px}
+#stack li{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:4px 28px;background:var(--bg);padding:18px 22px;border-radius:8px;width:calc(76% + var(--i)*4.8%);margin-inline:auto}
+#stack h3{font-size:20px}#stack p{color:var(--mute)}
+#stack li:last-child{background:#0b3a2b;color:#fff}#stack li:last-child p{color:#a9cbbd}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px 56px;margin-top:28px}.pair strong{display:block;font:700 clamp(40px,6vw,68px)/1 'Schibsted Grotesk',sans-serif;letter-spacing:-.03em;color:var(--act);margin-bottom:10px}
+.tint{background:var(--soft)}
+@media(max-width:760px){
+ #stage{aspect-ratio:4/5;width:100%}#in{font-size:max(13px,2.9cqw)}#track{gap:6px}#track div{font-size:0;padding:0}#track .on{font-size:14px;white-space:nowrap}#track div:last-child{direction:rtl}#track div:last-child i{left:0}#track i{top:-.45em}#track div,#track i{border-width:6px}#track i{height:6px;top:-6px}
+ .scene{grid-template-columns:1fr;align-content:center;gap:4.5cqw;top:8%;bottom:20%}.big{font-size:17cqw}#cap{font-size:max(18px,1.55em);bottom:4%}
+ #stack li{width:100%;grid-template-columns:1fr}.pair{grid-template-columns:1fr}#bar{gap:6px;padding-inline:12px}#bar button{padding:0 10px}#full{display:none}
+}
+</style></head><body>
+<section id="film" aria-label="Animated demo">
+<div id="stage"><div id="in">
+<div id="track"></div>
+
+<div class="scene">
+ <div class="card" data-at=".3"><small>Ticket WHL-3</small><h3>Amounts just under a million look wrong</h3><p>A wallet holding 999,960 tokens shows as "1000.0K". It should read "1.00M".</p></div>
+ <div data-at="1.6"><div class="big bad">1000.0K</div><p class="under">What the site showed for 999,960 tokens</p></div>
+</div>
+
+<div class="scene">
+ <div class="who" data-at=".2"><span data-face="#f3b27a"></span><div><b>Product manager</b><span>Turns the ticket into things that can be checked</span></div></div>
+ <div class="list">
+  <div class="card" data-at="1.2"><b>999,960 reads "1.00M"</b></div>
+  <div class="card" data-at="2.2"><b>999,996,000 reads "1.00B"</b></div>
+  <div class="card" data-at="3.2"><b>Amounts that already look right stay the same</b></div>
+  <p class="under" data-at="4.6">Each one has to quote the ticket. If a guess could get money wrong, the team stops and asks you.</p>
+ </div>
+</div>
+
+<div class="scene">
+ <div class="col"><div class="who" data-at=".2"><span data-face="#f0d264"></span><div><b>QA</b><span>Makes the bug happen before anyone fixes it</span></div></div>
+ <div class="verdict v-bad" data-at="4.6"><span>Proof script, old version</span><span>Bug is real</span></div></div>
+ <div class="card" data-at="1.1"><h3>Top 50 whales today</h3>
+  <div class="row"><span>1</span><code>0x1011…1111</code><b class="hot">1000.0K</b></div><div class="row"><span>2</span><code>0x1122…2222</code><b class="hot">1000.00M</b></div>
+  <div class="row"><span>3</span><code>0x1233…3333</code><b>5.25</b></div><div class="row"><span>4</span><code>0x1344…4444</code><b>500</b></div></div>
+</div>
+
+<div class="scene">
+ <div class="who" data-at=".2"><span data-face="#a9d67d"></span><div><b>Engineer</b><span>Three lines in, two lines out, one file</span></div></div>
+ <div class="card"><small>site/app.js</small><pre id="code"></pre></div>
+</div>
+
+<div class="scene">
+ <div class="col"><div class="who" data-at=".2"><span data-face="#f0d264"></span><div><b>QA, then a reviewer</b><span>They didn't write the fix</span></div></div>
+  <div class="list"><div class="verdict v-bad" data-at="1.3"><span>Old version</span><span>1000.0K</span></div><div class="verdict v-ok" data-at="2.3"><span>New version</span><span>1.00M</span></div></div></div>
+ <div data-at="3.4"><div class="big ok" id="count">0</div><p class="under">amounts compared, old code against new. Only the wrong ones changed.</p></div>
+</div>
+
+<div class="scene">
+ <div class="card" data-at=".3"><small>Ready for you</small><h3>Amounts just under a million look wrong</h3><p>3 of 3 requirements passed. The bug was proven before the fix and is gone after it.</p><span class="press" id="press">Open pull request</span></div>
+ <div><div class="big" id="flip">1000.0K</div><p class="under" data-at="3">2.9 minutes, start to finish</p></div>
+</div>
+
+<p id="cap"></p>
+</div></div>
+<div id="bar"><button id="play">Play</button><button id="prev" aria-label="Previous step">←</button><button id="next" aria-label="Next step">→</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in the demo"><button id="full">Full screen</button></div>
+</section>
+
+<section class="band"><h1>A ticket goes in. A tested change comes out, with proof you can check.</h1>
+<p class="lead"><span>AI can write code fast. Knowing whether it works is the slow part. This team proves the problem first, fixes it, then shows the same check failing on the old version and passing on the new one.</span><span style="margin-top:10px;font-size:16px">The demo replays a real run on a crypto wallet tracker, sped up. The amounts are test values.</span></p></section>
+
+<section class="band tint"><h2>How it's built, from the ground up</h2><ol id="stack" reversed></ol></section>
+
+<section class="band"><h2>What we've measured so far</h2>
+<div class="pair"><p><strong>7 of 7</strong>planted bugs caught by the team's proof script on a payments app, including paying twice. It passed the correct version. One script, one app, and we chose the bugs.</p>
+<p><strong>21 of 21</strong>hidden checks passed on a monthly transfers ticket. One regular AI scored the same, one try each. The team doesn't write better code. It adds proof from someone other than the author.</p></div></section>
+
+<script>{
+const $=i=>document.getElementById(i),all=q=>[...document.querySelectorAll(q)];
+const STEPS=['Triage','Investigate','Implement','Verify','Pull request'];
+const S=[[7,'Someone reports a bug, in plain English.'],[8.5,'First, the team agrees on what "fixed" means.'],[8.5,'Then it proves the bug is real.'],[9,'Only now does anyone write code.'],[9.5,'The same check runs on the old version and the new one.'],[8.5,'You get the proof. You decide what ships.']];
+const CODE=[['del','if (a >= 1e9) return … + "B";'],['del','if (a >= 1e6) return … + "M";'],['add','// Pick the unit after rounding'],['add','if (+(a/1e6).toFixed(2) >= 1000) return … + "B";'],['add','if (+(a/1e3).toFixed(1) >= 1000) return … + "M";']];
+$('track').innerHTML=STEPS.map(s=>`<div><i></i>${s}</div>`).join('');
+all('[data-face]').forEach(e=>{e.outerHTML=`<svg class="face" viewBox="0 0 60 60" aria-hidden="true"><rect x="2" y="8" width="56" height="50" rx="17" fill="${e.dataset.face}"/><path d="M30 8V2" stroke="${e.dataset.face}" stroke-width="4" stroke-linecap="round"/><rect x="11" y="19" width="38" height="24" rx="11" fill="#10231c"/><g fill="#fff" data-eyes><circle cx="22" cy="31" r="4"/><circle cx="38" cy="31" r="4"/></g></svg>`});
+$('stack').innerHTML=[
+['Control room','The page you use. It shows what needs you, each ticket, and the evidence.'],
+['The recipe','Triage, investigate, implement, verify, pull request. If a check fails, the work goes back to be fixed, three rounds at most.'],
+['The agents','A product manager, architect, backend, frontend, QA and reviewer. Each is the same AI model with a different job. Small tickets use one engineer.'],
+['The referee','Ordinary code, not AI. It decides who works next, reruns the proof itself, and stops the run when something needs you.'],
+['The locked room','Agents work on a copy of the app with made-up data. The rest of your home folder, your GitHub and your Jira are off limits.'],
+['Your app and a ticket','Everything starts here: the code you already have, and one request in plain English.']
+].map(([h,p],i)=>`<li style="--i:${i}"><h3>${h}</h3><p>${p}</p></li>`).join('');
+
+const starts=S.map((_,i)=>S.slice(0,i).reduce((a,s)=>a+s[0],0)),END=starts[5]+S[5][0];
+const scenes=all('.scene'),bars=all('#track div'),eyes=all('[data-eyes]'),hot=all('.hot');
+const cl=x=>Math.max(0,Math.min(1,x)),ease=x=>1-(1-cl(x))**3;
+let t=0,on=false,last=0;
+// Everything on the stage is a function of one number, the time. That is what makes scrubbing and video export exact.
+function render(){
+ let k=starts.findLastIndex(s=>t>=s);const u=t-starts[k];
+ scenes.forEach((s,i)=>{s.style.visibility=i===k?'visible':'hidden';if(i===k){const out=i<5?cl((S[i][0]-u)/.35):1;s.style.opacity=out;s.style.transform=`translateX(${(1-out)*-3}%)`}});
+ scenes[k].querySelectorAll('[data-at]').forEach(e=>{const p=ease((u-e.dataset.at)/.6);e.style.opacity=p;e.style.transform=`translateY(${(1-p)*24}px)`});
+ bars.forEach((b,i)=>{b.classList.toggle('on',i+1===k);b.firstChild.style.width=(i+1<k?100:i+1===k?cl(u/S[k][0]*(k===5?2:1))*100:0)+'%'});
+ $('cap').textContent=S[k][1];$('cap').style.opacity=cl(u/.4);
+ eyes.forEach(e=>{const b=(t%3.1)<.13;e.style.transform=`translate(${Math.sin(t*1.3)*2}px,${b?28:0}px) scaleY(${b?.1:1})`});
+ hot.forEach((e,i)=>e.style.background=u>3+i*.5?'#ff9a7f':'');
+ let n=Math.floor(Math.max(0,u-1)*42);if(k===3)$('code').innerHTML=CODE.map(([c,s])=>{const x=s.slice(0,n);n=Math.max(0,n-s.length);return x?`<span class="${c}">${x.replace(/</g,'&lt;')}</span>`:''}).join('');
+ $('count').textContent=Math.round(306005*ease((u-3.6)/2.6)).toLocaleString('en-US');
+ const f=k===5&&u>2.4;$('flip').textContent=f?'1.00M':'1000.0K';$('flip').className='big '+(f?'ok':'bad');$('flip').style.transform=k===5?`scaleY(${Math.abs(cl((u-2.1)/.6)*2-1)})`:'';
+ $('press').style.transform=`scale(${1+.06*Math.max(0,Math.sin((u-4)*3))*(u>4)})`;
+ $('seek').value=t/END*1000;$('play').textContent=on?'Pause':t>=END?'Replay':'Play';
+}
+function tick(now){if(!on)return;t=Math.min(END,t+Math.max(0,Math.min(.1,(now-last)/1000)));last=now;if(t>=END)on=false;render();if(on)requestAnimationFrame(tick)}
+function play(){if(t>=END)t=0;on=true;last=performance.now();render();requestAnimationFrame(tick)}
+function stop(){on=false;render()}
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function go(d){const k=starts.findLastIndex(s=>t>=s),j=Math.max(0,Math.min(5,k+d));t=starts[j]+(on?0:S[j][0]-.4);render()}
+$('play').onclick=()=>on?stop():play();$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+$('seek').oninput=e=>{on=false;t=e.target.value/1000*END;render()};
+$('full').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():$('film').requestFullscreen()).catch(()=>{$('full').textContent='Not available here'})};
+addEventListener('keydown',e=>{if(e.target.id==='seek')return;if(e.key==='ArrowRight')go(1);else if(e.key==='ArrowLeft')go(-1);else if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();on?stop():play()}});
+window.demo={END,at(x){on=false;t=x;render()}};
+if(calm||new URLSearchParams(location.search).has('still')){t=S[0][0]-.4;render()}else play();
+}</script></body></html>

@@ -1,0 +1,11 @@
+#!/usr/bin/python3
+"""addui init | addui COMPONENT...  Sets up shadcn/ui, or adds official components."""
+import os, re, subprocess, sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+from project import P, ROOT
+a = sys.argv[1:]
+if not P.shadcn: sys.exit("This project does not use shadcn/ui")
+if not a or not all(re.fullmatch(r"[a-z0-9-]+", x) and not x.startswith("-") for x in a): sys.exit("usage: addui init | addui COMPONENT...")
+cmd = ["init", "--defaults", "--yes"] if a == ["init"] else ["add", "--yes", *a]
+sys.exit(subprocess.run([ROOT / "node_modules/.bin/shadcn", *cmd], cwd=P.ws / P.shadcn, env={**os.environ, "npm_config_ignore_scripts": "true"}, stdin=subprocess.DEVNULL).returncode)

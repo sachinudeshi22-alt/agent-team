@@ -1,0 +1,1 @@
+{"name":"agent-team-tools","private":true,"description":"Pinned tools the agents use","dependencies":{"@fission-ai/openspec":"^2.5.0","@playwright/mcp":"^0.0.88","@stoplight/spectral-cli":"^6.17.1","@upstash/context7-mcp":"^4.9.21","impeccable":"4.13.22","playwright-core":"^1.67.0-alpha-2026-12-17","shadcn":"^4.24.1"}}
