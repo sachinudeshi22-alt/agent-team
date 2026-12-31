@@ -1,4 +1,4 @@
-"""The control room: a page on this Mac that shows every agent and lets the owner answer, accept and send back.
+"""The control room: a page on this computer that shows every agent and lets the owner answer, accept and send back.
 It only reads the files in runs/, and does everything else by calling team.py, like the owner would."""
 import http.server, json, mimetypes, os, re, secrets, signal, subprocess, sys, threading, time, urllib.parse, webbrowser
 import events, project
@@ -6,6 +6,7 @@ from project import ROOT
 
 KEY = r"[A-Za-z][A-Za-z0-9]*-\d+"
 TOKEN = secrets.token_urlsafe(24)  # the page gets this; another website open in the same browser cannot
+SPACE = os.environ.get("CODESPACE_NAME")  # set in GitHub Codespaces, where the page has its own private address
 ROLES = ["product_manager", "architect", "backend", "frontend", "engineer", "qa", "reviewer", "coach"]
 STEPS = ["triage", "investigate", "implement", "verify", "pr"]
 COLUMN = {"Baseline": "triage", "Plan": "triage", "Investigate": "investigate", "Design": "investigate", "Complaint": "investigate", "Build": "implement", "Checks": "verify", "QA": "verify", "Review": "verify", "Proof": "verify", "Lessons": "verify"}
@@ -113,7 +114,7 @@ def tree(key, s):
     return ws, lambda *a: subprocess.run(["git", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", *a], cwd=ws, capture_output=True, text=True, errors="replace").stdout
 
 def publishing(key, s):
-    """Can this be put on GitHub, and is what is there out of date? Reads only this Mac."""
+    """Can this be put on GitHub, and is what is there out of date? Reads only this computer."""
     if not s.get("finished"): return {"repo": None, "unpublished": False}
     ws, git = tree(key, s); b = f"agent/{key.lower()}"
     m = re.search(r"github\.com[:/]([\w.-]+/[\w.-]+?)(?:\.git)?/?$", git("remote", "get-url", "origin").strip()) if ws.is_dir() else None
@@ -232,9 +233,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                      "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; frame-ancestors 'none'"}.items(): self.send_header(k, v)
         self.end_headers(); self.wfile.write(body)
     def ours(self):
-        """Refuse any other site, including one that points its own name at this Mac."""
-        good = {f"{h}:{self.server.server_port}" for h in ("localhost", "127.0.0.1")}; origin = self.headers.get("Origin")
-        if self.headers.get("Host") in good and (not origin or origin.removeprefix("http://") in good): return True
+        """Refuse any other site, including one that points its own name at this computer."""
+        good = {f"{h}:{self.server.server_port}" for h in ("localhost", "127.0.0.1")} | ({f"{SPACE}-{self.server.server_port}.{os.environ.get('GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN', 'app.github.dev')}"} if SPACE else set()); origin = self.headers.get("Origin")
+        if self.headers.get("Host") in good and (not origin or re.sub(r"^https?://", "", origin) in good): return True
         self.close_connection = True; self.send({"error": "Not allowed"}, code=403); return False
     def do_GET(self):
         if not self.ours(): return

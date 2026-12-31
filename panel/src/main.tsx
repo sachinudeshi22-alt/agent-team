@@ -5,7 +5,7 @@ import './styles.css';
 import { FolderGit2, Inbox as InboxIcon, Kanban, Moon, Plus, Sun, UsersRound } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { SITE, ago, count, go, type Job, type Member, type Project, send, span, type State, useNow, usePoll, useUrl } from './data';
+import { ago, count, go, type Job, type Member, type Project, send, span, type State, useNow, usePoll, useUrl } from './data';
 import { Detail, NEED } from './Detail';
 import { A, Blank, Face, Meter, Rich, ROLES, Steps, Swatch } from './parts';
 
@@ -147,10 +147,9 @@ function App() {
         <nav aria-label="Main">{PAGES.map(([to, label, Icon]) => <A key={to} to={to} aria-current={page === to ? 'page' : undefined}><Icon aria-hidden /><span>{label}</span>{to === '/inbox' && waiting > 0 && <em aria-label={`${waiting} tickets`}>{waiting}</em>}</A>)}</nav>
         <div className="end"><LiveStatus job={state?.jobs.find((j) => j.live)} page={page} />
           <button className="icon" aria-label={dark ? 'Use light colors' : 'Use dark colors'} onClick={() => { save('theme', dark ? 'light' : 'dark'); setDark(!dark); }}>{dark ? <Sun /> : <Moon />}</button>
-          {!SITE && <button className="primary" aria-label="New ticket" onClick={() => setAdding(true)} disabled={!state?.projects.length}><Plus aria-hidden /><span>New ticket</span></button>}</div>
+          <button className="primary" aria-label="New ticket" onClick={() => setAdding(true)} disabled={!state?.projects.length}><Plus aria-hidden /><span>New ticket</span></button></div>
       </div>
       <main>
-        {SITE && <p className="recorded">A recorded run. Look at anything you like; nothing can be changed here. <a href="../">About Agent Team</a></p>}
         {error && <p className="lost" role="alert">{error}</p>}
         <div className={`split ${open ? 'open' : ''} ${full ? 'full' : ''}`}>
           <div className="view">{!state ? !error && <p className="hint pad">Loading.</p> : page === '/team' ? <TeamPage state={state} page={page} /> : page === '/inbox' ? <InboxPage jobs={state.jobs} open={open} page={page} /> : page === '/jobs' ? <JobsPage jobs={state.jobs} open={open} page={page} /> : <ProjectsPage projects={state.projects} changed={reload} />}</div>

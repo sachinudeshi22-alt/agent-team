@@ -6,7 +6,7 @@ import databases, install, project, services
 from project import P, ROOT
 from sandbox import run
 P.use("payments")
-ZSHRC = Path.home() / ".zshrc"
+ZSHRC = Path.home() / (".zshrc" if sys.platform == "darwin" else ".bashrc")
 
 def setUpModule():
     project.unpack(); P.use("payments")
@@ -16,8 +16,16 @@ class Sandbox(unittest.TestCase):
     def no(self, cmd): self.assertNotEqual(run(cmd, timeout=20)[0], 0, cmd)
     def test_blocks(self):
         self.no(f"cat {ROOT}/.env.example"); self.no(f"cat {ZSHRC}"); self.no(f"touch {ROOT}/x"); self.no("touch .git/hooks/x")
+        self.assertTrue(ZSHRC.exists()); self.no("sudo -n true")
         self.no("curl -sm 5 https://example.com"); self.no("curl -sm 5 http://1.1.1.1")
         self.no("psql postgres://127.0.0.1:5432/postgres -c 'select 1'"); self.no("psql -h /tmp postgres -c 'select 1'")
+    def test_only_its_own_ports(self):
+        """A server the sandbox was not told about, such as the control room, cannot be reached."""
+        import http.server, threading
+        for port, ok in ((4109, True), (4778, False)):
+            h = http.server.ThreadingHTTPServer(("127.0.0.1", port), http.server.SimpleHTTPRequestHandler); h.RequestHandlerClass.log_message = lambda *a: None
+            threading.Thread(target=h.serve_forever, daemon=True).start()
+            self.assertEqual(run(f"curl -sfm 5 -o /dev/null http://127.0.0.1:{port}/")[0] == 0, ok, port); h.shutdown(); h.server_close()
     def test_installs_reach_the_internet_but_nothing_private(self):
         no = lambda c: self.assertNotEqual(run(c, timeout=20, internet=True)[0], 0, c)
         self.assertEqual(run("curl -sfm 10 -o /dev/null https://registry.npmjs.org/react", internet=True)[0], 0)

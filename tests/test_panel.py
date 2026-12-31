@@ -31,6 +31,8 @@ class Panel(unittest.TestCase):
     def test_other_sites_are_refused(self):
         for h in ({"Host": "evil.example"}, {"Origin": "https://evil.example"}, {"Origin": "http://localhost:1"}): self.assertEqual(self.ask("GET", "/api/state", **h)[0], 403, h)
         self.assertEqual(self.ask("GET", "/api/state", Origin=f"http://localhost:{self.port}", Host=f"localhost:{self.port}")[0], 200)
+        with mock.patch.object(panel, "SPACE", "my-space"):
+            h = f"my-space-{self.port}.app.github.dev"; self.assertEqual(self.ask("GET", "/api/state", Origin=f"https://{h}", Host=h)[0], 200); self.assertEqual(self.ask("GET", "/api/state", Host=f"other-{self.port}.app.github.dev")[0], 403)
     def test_actions_need_the_page_token(self):
         with mock.patch.object(panel, "act") as act:
             self.assertEqual(self.ask("POST", "/api/run", {"key": "UT-1"})[0], 403); self.assertEqual(self.ask("POST", "/api/run", {"key": "UT-1"}, X_Panel_Token="no")[0], 403); act.assert_not_called()

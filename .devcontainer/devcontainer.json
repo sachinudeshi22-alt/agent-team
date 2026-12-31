@@ -1,0 +1,12 @@
+{
+  "name": "Agent Team",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22-bookworm",
+  "hostRequirements": { "cpus": 2, "memory": "8gb" },
+  // The sandbox around the agents needs its own file view and firewall inside this machine.
+  "privileged": true,
+  "onCreateCommand": "bash .devcontainer/setup.sh",
+  "postAttachCommand": "bash .devcontainer/start.sh",
+  "forwardPorts": [4777],
+  "portsAttributes": { "4777": { "label": "Control room", "onAutoForward": "openBrowser" } },
+  "otherPortsAttributes": { "onAutoForward": "ignore" }
+}

@@ -1,0 +1,17 @@
+name: Linux
+on: { push: { branches: [main, codespaces] }, pull_request: {}, workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  codespace:
+    # Builds the same machine a Codespace gives people, then runs every test in it.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install -g @devcontainers/cli
+      - run: devcontainer up --workspace-folder .
+      - run: devcontainer exec --workspace-folder . python3 -m unittest tests.test_sandbox -v
+      - run: devcontainer exec --workspace-folder . python3 -m unittest tests.test_pipeline
+        if: always()
+      - run: devcontainer exec --workspace-folder . python3 -m unittest tests.test_panel
+        if: always()

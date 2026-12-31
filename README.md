@@ -8,7 +8,6 @@ The demo replays a real run, sped up. Open `demo/index.html` to present it: spac
 
 [DESIGN.md](DESIGN.md) explains how the agents are orchestrated, what each part does and how it was built.
 
-`docs/` is a read-only site showing one finished run. Rebuild it with `python3 lib/site.py INV-1`.
 
 ## Set up on a new Mac
 

@@ -1,6 +1,6 @@
 import { ClipboardList, Database, DraftingCompass, Eye, FlaskConical, GraduationCap, type LucideIcon, Paintbrush, Wrench } from 'lucide-react';
 import type { MouseEvent, ReactNode } from 'react';
-import { type Act, SITE, go, type Job, type Role } from './data';
+import { type Act, go, type Job, type Role } from './data';
 
 export const ROLES: Record<Role, { name: string; job: string; icon: LucideIcon }> = {
   product_manager: { name: 'Product manager', job: 'Turns a ticket into requirements', icon: ClipboardList },
@@ -54,7 +54,7 @@ export function Meter({ job }: { job: Job }) {
 
 export function A({ to, children, ...rest }: { to: string; children: ReactNode } & Omit<React.ComponentProps<'a'>, 'href' | 'onClick'>) {
   const click = (e: MouseEvent) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(to); };
-  return <a href={SITE ? `#${to}` : to} onClick={click} {...rest}>{children}</a>;
+  return <a href={to} onClick={click} {...rest}>{children}</a>;
 }
 
 export function ActLine({ act }: { act: Act }) {

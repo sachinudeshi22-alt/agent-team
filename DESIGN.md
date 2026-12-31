@@ -114,7 +114,6 @@ Everything around the agents is ordinary code.
 | Sandbox | `lib/sandbox.py` | Limits what agent commands can read, write and reach |
 | Control room | `panel/`, `lib/panel.py` | The web page for tickets, questions and evidence |
 | Agent instructions | `roles/` | One short text file per agent |
-| Public site | `site.html`, `lib/site.py`, `docs/` | A read-only copy of one finished run that anyone can open |
 | Sample apps | `examples/`, `projects/` | Invoices and payments, with settings and made-up data |
 
 ## How it was built

@@ -1,10 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
-declare const __SITE__: boolean;
-/** True in the read-only copy online: saved files instead of a server, and nothing can be changed. */
-export const SITE = __SITE__;
-export const file = (url: string) => (!SITE ? url : `.${url}${/\.\w+$/.test(url) ? '' : '.json'}`);
-
 export type Role = 'product_manager' | 'architect' | 'backend' | 'frontend' | 'engineer' | 'qa' | 'reviewer' | 'coach';
 export type Column = 'queued' | 'triage' | 'investigate' | 'implement' | 'verify' | 'pr' | 'done';
 export type Act = { t: number; id?: string; verb?: string; what?: string; say?: string; problem?: 'blocked' | 'error'; why?: string };
@@ -41,7 +36,7 @@ export function usePoll<T>(url: string | null, every: number) {
   const load = useCallback(async () => {
     if (!url) return;
     try {
-      const r = await fetch(file(url));
+      const r = await fetch(url);
       const body = await r.text();
       if (!r.ok) throw new Error(JSON.parse(body).error);
       setError('');
@@ -50,7 +45,7 @@ export function usePoll<T>(url: string | null, every: number) {
   }, [url]);
   useEffect(() => {
     let stop = false, timer = 0;
-    const tick = async () => { if (!document.hidden) await load(); if (!stop && every && !SITE) timer = window.setTimeout(tick, every); };
+    const tick = async () => { if (!document.hidden) await load(); if (!stop && every) timer = window.setTimeout(tick, every); };
     void tick();
     return () => { stop = true; clearTimeout(timer); };
   }, [load, every]);
@@ -58,7 +53,6 @@ export function usePoll<T>(url: string | null, every: number) {
 }
 
 export async function send(action: string, body: object): Promise<{ key?: string }> {
-  if (SITE) throw new Error('This is a recorded run, so nothing here can be changed.');
   const token = document.querySelector<HTMLMetaElement>('meta[name=panel-token]')!.content;
   const r = await fetch(`/api/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Panel-Token': token }, body: JSON.stringify(body) });
   const out = await r.json();
@@ -66,9 +60,9 @@ export async function send(action: string, body: object): Promise<{ key?: string
   return out;
 }
 
-const listen = (f: () => void) => { const on = SITE ? 'hashchange' : 'popstate'; addEventListener(on, f); return () => removeEventListener(on, f); };
-export const useUrl = () => useSyncExternalStore(listen, () => (SITE ? location.hash.slice(1) || '/inbox' : location.pathname + location.search));
-export function go(url: string) { if (SITE) { location.hash = url; return; } if (url !== location.pathname + location.search) { history.pushState(null, '', url); dispatchEvent(new PopStateEvent('popstate')); } }
+const listen = (f: () => void) => { addEventListener('popstate', f); return () => removeEventListener('popstate', f); };
+export const useUrl = () => useSyncExternalStore(listen, () => location.pathname + location.search);
+export function go(url: string) { if (url !== location.pathname + location.search) { history.pushState(null, '', url); dispatchEvent(new PopStateEvent('popstate')); } }
 
 export function useNow(on: boolean) {
   const [now, set] = useState(() => Date.now() / 1000);

@@ -441,7 +441,7 @@ def add(source, name, prefix):
     if local.is_dir():
         if not (local / ".git").exists(): sys.exit("That folder is not a git repository of its own. Run `git init` there and commit first.")
         source = str(local.resolve())
-    elif not re.fullmatch(r"https://[\w./-]+", source): sys.exit("Give a folder on this Mac or an https:// address")
+    elif not re.fullmatch(r"https://[\w./-]+", source): sys.exit("Give a folder on this computer or an https:// address")
     # A clone brings only committed files, so .env files and other private leftovers stay behind.
     subprocess.run(["git", "-c", "core.hooksPath=/dev/null", "clone", "-q", "--no-hardlinks", "--", source, str(ws)], check=True)
     P.name, P.ws, P.dir = name, ws, ROOT / "projects" / name

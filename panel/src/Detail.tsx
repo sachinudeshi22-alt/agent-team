@@ -1,6 +1,6 @@
 import { ExternalLink, Maximize2, Minimize2, X } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
-import { file, SITE, ago, type Changes, clock, count, go, type JobDetail, type Mark, money, send, span, type Turn, useNow, usePoll } from './data';
+import { ago, type Changes, clock, count, go, type JobDetail, type Mark, money, send, span, type Turn, useNow, usePoll } from './data';
 import { ActLine, Rich, ROLES, Steps, Swatch } from './parts';
 
 export const NEED = { question: 'Question for you', review: 'Ready for your review', failed: 'Something went wrong', stopped: 'Stopped', pr: 'Your pull request needs work' } as const;
@@ -63,7 +63,6 @@ function Actions({ job, refresh }: { job: JobDetail; refresh: () => void }) {
   const run = (action: string) => async () => { setBusy(action); setError(''); try { await send(action, { key: job.key }); } catch (e) { setError((e as Error).message); } setBusy(''); refresh(); };
   const say = (action: string) => async (text: string) => { await send(action, { key: job.key, text }); refresh(); };
   const problem = error && <p className="error" role="alert">{error}</p>;
-  if (SITE) return job.column === 'queued' ? <div className="need plain"><p>{job.description}</p></div> : null;
   if (job.live) return <div className="buttons"><button onClick={run('stop')} disabled={!!busy}>{busy ? 'Stopping…' : 'Stop this run'}</button>{problem}</div>;
   if (job.column === 'queued') return <div className="need plain"><p>{job.description}</p><div className="buttons"><button className="primary" onClick={run('run')} disabled={!!busy}>{busy ? 'Starting…' : 'Start work'}</button></div><p className="hint">{COST}</p>{problem}</div>;
   if (asking) return <div className="need"><Ask label="What should change?" button="Send back to the team" hint={`${COST} QA proves the problem first where a script can, then the team fixes it.`} onSend={say('revise')} onCancel={() => setAsking(false)} /></div>;
@@ -88,7 +87,7 @@ function Actions({ job, refresh }: { job: JobDetail; refresh: () => void }) {
 function Publish({ job, refresh }: { job: JobDetail; refresh: () => void }) {
   const [ask, setAsk] = useState<{ repo: string; visibility: string } | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const w = job.watch;
-  if (SITE || job.live || job.column === 'queued' || (job.need && job.need.kind !== 'review' && job.need.kind !== 'pr')) return null;
+  if (job.live || job.column === 'queued' || (job.need && job.need.kind !== 'review' && job.need.kind !== 'pr')) return null;
   const open = async () => { setBusy(true); setError(''); try { const r = await fetch(`/api/jobs/${job.key}/repo`), d = await r.json(); if (!r.ok) throw new Error(d.error); setAsk(d); } catch (e) { setError((e as Error).message); } setBusy(false); };
   const yes = async () => { setBusy(true); setError(''); try { await send('publish', { key: job.key, ...ask }); setAsk(null); } catch (e) { setError((e as Error).message); } setBusy(false); refresh(); };
   const word = job.pr ? 'Update the pull request' : 'Open a pull request';
@@ -96,7 +95,7 @@ function Publish({ job, refresh }: { job: JobDetail; refresh: () => void }) {
     <div className="publish">
       {w?.state === 'OPEN' && <p>{w.failing.length ? `${count(w.failing.length, 'GitHub check')} failed` : w.waiting ? 'GitHub checks are running' : w.passing ? 'All GitHub checks passed' : 'Open on GitHub. This repository has no checks of its own'}. Looked {ago(w.at) === 'now' ? 'just now' : `${ago(w.at)} ago`}. Merging is up to you, on GitHub.</p>}
       {w?.state === 'MERGED' && <p>Merged.</p>}
-      {!job.repo && !job.pr && <p>This project is not connected to a GitHub repository yet, so the work stays on this Mac.</p>}
+      {!job.repo && !job.pr && <p>This project is not connected to a GitHub repository yet, so the work stays on this computer.</p>}
       {job.repo && job.unpublished && (!w || w.state === 'OPEN') && (ask
         ? <div className="need plain"><p>This sends the code{job.requirements.some((r) => r.shot) && ' and screenshots'} to {ask.repo}. {ask.visibility === 'public' ? 'Anyone on the internet can see it.' : `The repository is ${ask.visibility}.`}</p><div className="buttons"><button className="primary" onClick={yes} disabled={busy}>{busy ? 'Sending…' : word}</button><button onClick={() => setAsk(null)} disabled={busy}>Cancel</button></div></div>
         : <div className="buttons"><button onClick={open} disabled={busy}>{busy ? 'Checking…' : word}</button></div>)}
@@ -158,7 +157,7 @@ function Result({ job }: { job: JobDetail }) {
           <p><b>{r.text}</b></p>
           <span className={`tag ${r.result === 'pass' ? 'good' : r.result === 'fail' ? 'bad' : ''}`}>{r.result ? RESULT[r.result] : 'Not tested yet'}</span>
           <details className="more"><summary>How it was checked</summary><p>{r.evidence ? <Rich>{r.evidence}</Rich> : 'Not checked yet.'}</p><p>From your ticket: “{r.quote}”</p></details>
-          {r.shot && <a href={file(`/api/shots/${job.key}/${r.shot}`)} target="_blank" rel="noreferrer"><img loading="lazy" src={file(`/api/shots/${job.key}/${r.shot}`)} alt={`Screenshot showing: ${r.text}`} /></a>}
+          {r.shot && <a href={`/api/shots/${job.key}/${r.shot}`} target="_blank" rel="noreferrer"><img loading="lazy" src={`/api/shots/${job.key}/${r.shot}`} alt={`Screenshot showing: ${r.text}`} /></a>}
         </li>))}</ol>
       {job.checks.length > 0 && <section className="pad"><h3>Checks</h3><p className="chips">{job.checks.map((c) => <span key={c.name} className={c.ok ? 'good' : 'bad'}>{c.name} {c.ok ? 'passed' : 'failed'}</span>)}</p></section>}
       {job.bugList.length > 0 && <section className="pad"><h3>Bugs proven with a script</h3>{job.cause && <p>Likely cause: <Rich>{job.cause}</Rich></p>}<ul>{job.bugList.map((b) => <li key={b.title}><b>{b.title}</b> {b.fixed ? <span className="good">Fixed</span> : <span className="bad">Not fixed yet</span>}<br />{b.expected}</li>)}</ul></section>}

@@ -2,7 +2,7 @@
 QA writes the script. QA's own word that something passed is only ever shown as that."""
 import re, shutil, subprocess
 from project import P, ROOT
-import rules, services
+import rules, sandbox, services
 
 SCRIPT = "qa/accept.mjs"  # run as: node qa/accept.mjs ID. Exits 0 when that requirement holds, 7 when it does not
 SAYS = {"proven": "Proven: failed before this change, passes now.", "kept": "Passes now, and did before this change too.", "now": "Passes now. The old version could not be run to compare.", "word": "QA's word only, no script proves it."}
@@ -20,7 +20,7 @@ def on_old_version(git, text, ids):
     ws, old = P.ws, ROOT / "workspaces" / f".before-{P.name}"
     shutil.rmtree(old, ignore_errors=True)
     try:
-        subprocess.run(["cp", "-cR", ws, old], check=True, capture_output=True); P.ws = old
+        subprocess.run(["cp", *(["-a", "--reflink=auto"] if sandbox.LINUX else ["-cR"]), ws, old], check=True, capture_output=True); P.ws = old
         git("checkout", "-q", "-f", P.base); git("clean", "-fdq"); return holds(text, ids)
     except (subprocess.CalledProcessError, RuntimeError): return None
     finally: P.ws = ws; shutil.rmtree(old, ignore_errors=True)
