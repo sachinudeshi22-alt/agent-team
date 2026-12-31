@@ -9,6 +9,12 @@ The demo replays a real run, sped up. Open `demo/index.html` to present it: spac
 [DESIGN.md](DESIGN.md) explains how the agents are orchestrated, what each part does and how it was built.
 
 
+## Try it online
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/sachinudeshi22-alt/agent-team)
+
+You get your own copy in the browser, with nothing to install. Sign in with your own Claude account when it asks, then start a ticket. The first setup takes several minutes.
+
 ## Set up on a new Mac
 
 You need [Claude Code](https://claude.com/claude-code) signed in, Python 3, Node, Google Chrome, Postgres or Docker for apps that use a database, and `gh` signed in to open pull requests.
@@ -36,7 +42,7 @@ python3 team.py panel    # then open http://localhost:4777
 - **Team** shows who is working and what each agent last worked on.
 - **Projects** lists each app's checks and lessons.
 
-You can write a ticket, start, stop, continue, answer, accept or ask for changes there. Opening a pull request asks you first and shows which repository gets it and who can see it. The page only works on this Mac. Closing it does not stop a run.
+You can write a ticket, start, stop, continue, answer, accept or ask for changes there. Opening a pull request asks you first and shows which repository gets it and who can see it. The page only works on the computer it runs on. Closing it does not stop a run.
 
 ## Work a ticket from the terminal
 
@@ -64,7 +70,7 @@ This copies the app's committed files, has an agent work out how to install, sta
 
 If the app needs data to be worth looking at, put invented data in `projects/my-app/seed.sql` (Postgres), or put files in `projects/my-app/seed/`, which are copied to `.tmp/seed/` before the `reset` commands run.
 
-Works today, on a Mac: Node and Python apps, websites, APIs and command-line tools.
+Works on a Mac, or online in GitHub Codespaces: Node and Python apps, websites, APIs and command-line tools.
 
 | Database | How it runs | Tested |
 |---|---|---|
@@ -75,7 +81,7 @@ Works today, on a Mac: Node and Python apps, websites, APIs and command-line too
 
 An app can use several at once: list them in `databases` in its `project.json`. Each starts empty, can only be reached from this computer and is thrown away after the run.
 
-Not yet: Linux and Windows, starting the app itself from its Dockerfile, apps that need secrets or the internet to start, apps with their own `qa` folder.
+Not yet: Windows without Codespaces, starting the app itself from its Dockerfile, apps that need secrets or the internet to start, apps with their own `qa` folder.
 
 ## How a ticket moves
 
@@ -108,7 +114,7 @@ The track record page shows how many tickets you accepted, and how many without 
 ## Safety
 
 - Agents work in `workspaces/`, on copies with invented data. The copy of a local app has no link back to the original.
-- Their commands run in a macOS sandbox: writes only in that app's workspace, network only to its own test services. Installing packages can reach the internet, with install scripts off.
+- Their commands run in a sandbox (the built-in one on a Mac, bubblewrap and a firewall on Linux): writes only in that app's workspace, network only to its own test services. Installing packages can reach the internet, with install scripts off.
 - App settings live outside the workspace, so agents cannot change their own commands, folders or ports.
 - Agents never use git, GitHub or Jira. `team.py` does.
 - Each ticket stops at $25 of usage at API prices.

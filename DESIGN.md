@@ -1,16 +1,22 @@
-# Agent team design doc
+# Agent Team: design doc and demo guide
 
-December 31, 2026
+Agent Team is a group of AI agents that work a ticket together, the way a small software team would. You write what you want in plain English. They plan it, build it and test it, and you get back a code change with proof that it works.
 
-## What it is
+The part I care most about is how the agents are coordinated, so that comes first. After that is everything you need to run the demo, then how the rest is built.
 
-Agent team turns a ticket written in plain English into a tested code change, with proof that a non-coder can check.
+**Links**
 
-AI writes code quickly, but someone still has to find out whether it works. Here, the agent that writes the code never gets the last word. A different agent writes a test for each requirement, and ordinary code runs that test on the old version and the new one. A person decides whether to merge.
+- Source code: https://github.com/sachinudeshi22-alt/agent-team
+- Open your own copy online: https://codespaces.new/sachinudeshi22-alt/agent-team
+- Download the whole codebase: https://github.com/sachinudeshi22-alt/agent-team/archive/refs/heads/main.zip
 
 ## Multi-agent orchestration
 
-Every ticket goes through the same five steps, in the same order. Small features skip Investigate.
+There are six main roles: product manager, architect, backend, frontend, QA and reviewer. Small tickets use a single engineer instead of the architect, backend and frontend.
+
+None of them is in charge. A Python program, `team.py`, runs the whole thing. It picks who goes next, tells them what they need to know, and checks what they hand back.
+
+I did it that way because an AI manager can forget a step or talk itself into skipping one. Code runs the same steps every time.
 
 ```mermaid
 flowchart TD
@@ -22,125 +28,146 @@ flowchart TD
   V --> P[Pull request: a person reads the proof and merges]
 ```
 
-QA and the reviewer can send work back only with a script that shows the problem. The referee reruns that script itself before acting on it.
+### The agents never talk to each other
 
-### Who is in charge
+Each turn starts a brand new process with no memory of the others. Everything an agent knows comes from `team.py`. If one agent gets something wrong, its reasoning doesn't leak into the next one.
 
-The orchestrator is ordinary Python code (`team.py`), not an agent. It decides who works next, what they are told, and whether their work counts.
+### Picking the team
 
-Agents never talk to each other. Each turn is a new process with an empty memory, and everything it knows comes from the orchestrator. That keeps one agent's mistake or bad reasoning from quietly spreading to the next.
+The product manager reads the ticket and says whether it's a bug, which sides of the app it touches, and roughly how many files will change. Code picks the route from that:
 
-### How it picks the team
+| Ticket | What happens |
+| --- | --- |
+| A bug | QA has to make it happen in the untouched app before anyone changes code |
+| One side of the app, up to 10 files | One engineer builds it |
+| Anything bigger | The architect writes a design, backend builds, then frontend builds on top of that |
 
-The product manager's plan says whether the ticket is a bug, which sides of the app it touches, and about how many files will change. Code then picks the route:
+Agents go one at a time, because each one needs the finished work of the one before.
 
-- **Bug:** QA must make it happen in the untouched app before anyone changes code.
-- **One side of the app, up to 10 files:** one engineer builds it.
-- **Anything larger:** the architect writes a design, the backend agent builds, then the frontend agent builds against the restarted app.
+### Handing work over
 
-Agents run one at a time, because each needs the last one's finished work. The app's own checks run up to four at once.
+Every agent has to answer in a fixed JSON format, so the program reads fields instead of guessing at paragraphs.
 
-### What gets handed over
-
-Agents must answer in a fixed JSON format, so the orchestrator reads fields instead of guessing from prose. Code changes stay in a shared copy of the app.
-
-| Agent | Is given | Must hand back |
+| Agent | Gets | Hands back |
 | --- | --- | --- |
-| Product manager | The ticket | Requirements, each with a quote from the ticket, plus open decisions and risks |
+| Product manager | The ticket | Requirements that quote the ticket, open decisions, risks |
 | Architect | The requirements | A written design that passes format checks |
-| Developers | Requirements, design, and any proven bugs | Code changes, a summary and their assumptions |
-| QA | Requirements, the code changes, and the running app | A result for each requirement, a proof script, and bugs with scripts |
-| Reviewer | Requirements and the code changes | Bugs with scripts, and notes |
+| Developers | Requirements, design, proven bugs | Code, a summary, their assumptions |
+| QA | Requirements, the change, the running app | A result and a test for each requirement, plus any bugs |
+| Reviewer | Requirements and the change | Bugs with scripts, and notes |
 
-### Gates between steps
+### Checks between steps
 
-Code checks each handover, and an agent cannot argue its way past it:
-
-- A requirement that does not quote the ticket is dropped.
+- A requirement that doesn't quote the ticket gets dropped.
 - A guess that could affect money, records or privacy stops the run and asks the owner.
-- A bug can send work back only if its script fails when the orchestrator runs it.
-- A script that only reads the source text, and never runs the app, does not count.
-- A requirement is proven only if its script fails on the old version and passes on the new one.
+- QA and the reviewer can only send work back with a script that shows the bug. `team.py` runs that script itself first.
+- A script that only reads the source code doesn't count. It has to run something.
+- A requirement counts as proven only when its test fails on the old version and passes on the new one.
 
 ### When something fails
 
-Failed work goes back to the developers with the exact error or bug script. Only building and verifying run again; the plan and design are kept. Before the third and last round, developers must write down the assumption both failed attempts shared and test it. If that round fails too, the run stops and tells the owner what is left.
+The work goes back to the developers with the exact error. Only building and testing run again; the plan and design stay. There are three rounds at most. Before the last one, the developers have to write down what both failed tries assumed and test that. If it still fails, the run stops and says what's left.
 
-### Memory, limits and access
+### State, limits and access
 
-- **Saved progress:** every finished step is written to `state.json`, so a run that stops for a question or a crash continues from there.
-- **Limits:** $25 a ticket and $6 an agent turn at API prices, and 40 minutes a turn.
-- **Access:** each role has its own list of tools and folders. The product manager can only read, developers can edit only their side of the app, and QA and the reviewer can edit only the test folder.
-- **Activity log:** every action goes into `events.jsonl`, which the control room shows live.
-- **Lessons:** after a run with fixes, a coach agent may suggest a rule for next time. It is used only if the owner approves it.
+- Every finished step is saved in `state.json`, so a stopped run picks up where it left off.
+- A ticket stops at $25 of usage at API prices, and one agent turn at $6 or 40 minutes.
+- Each role has its own tools and folders. The product manager can only read. Developers can only edit their side. QA and the reviewer can only edit the test folder.
+- Everything an agent does is logged in `events.jsonl`, which is what the control room shows live.
 
-### A real run
+### What a real run looked like
 
-The sample ticket "Show which invoices are late" touched both sides of the app, so it used the full team. All 5 requirements were proven in one round. It took 6.4 minutes and $2.49 at API prices.
+The ticket was "Show which invoices are late". It touched both sides of the app, so it used the full team. All 5 requirements were proven in one round, in 6.4 minutes.
 
-| Order | Agent | Time |
+| Agent | Time |
+| --- | --- |
+| Product manager | 21 s |
+| Architect | 38 s |
+| Backend | 54 s |
+| Frontend | 90 s |
+| QA | 135 s |
+| Reviewer | 19 s |
+
+The rest was `team.py` starting the app, running checks, and testing the old and new versions.
+
+## Running the demo
+
+### What you need
+
+- A GitHub account. Codespaces has a free monthly allowance that is plenty for this.
+- A Claude account that includes Claude Code. The agents run on your account, and this ticket used about $2.50 of usage at API prices.
+- A browser. Nothing gets installed on your computer.
+
+### Setup, before you record
+
+1. Open https://codespaces.new/sachinudeshi22-alt/agent-team and press **Create codespace**. The first time takes several minutes.
+2. The terminal at the bottom asks you to sign in to Claude. Open the link, approve, and paste the code back.
+3. The control room opens in a new tab. If it doesn't, open the **Ports** tab and click the globe next to 4777.
+4. Open **Tickets**, pick "Show which invoices are late", and press **Start work**. Let it finish once so you have a completed run to show.
+
+When you're done, stop the codespace at https://github.com/codespaces so it doesn't use up your free hours.
+
+On a Mac you can run it locally instead. The [README](README.md) has the steps.
+
+### A 25-second script
+
+A full run takes 6 or 7 minutes, so record it once and cut it down.
+
+| Time | Show | Say |
 | --- | --- | --- |
-| 1 | Product manager | 21 s |
-| 2 | Architect | 38 s |
-| 3 | Backend | 54 s |
-| 4 | Frontend | 90 s |
-| 5 | QA | 135 s |
-| 6 | Reviewer | 19 s |
+| 0 to 5 s | The ticket | "I write what I want in plain English." |
+| 5 to 14 s | The **Team** page while it runs | "Six agents take it from there. Code decides who goes next, not another AI." |
+| 14 to 21 s | The ticket's **Result** tab | "QA tests every requirement on the old version and the new one." |
+| 21 to 25 s | The passed requirements | "If the test didn't fail before, it doesn't count as proof." |
 
-The rest of the time went to code: starting the app, running checks, and testing the old and new versions.
+The **Activity** tab lists every step each agent took. It's the best thing to open if someone asks how the orchestration works.
+
+### Questions you might get
+
+- **Is it better than one AI?** Not at writing code. On one ticket we compared, both passed all 21 hidden checks and the team cost more. What it adds is a test from someone other than the author.
+- **Why not have an AI manager?** Code can't skip a step or be talked out of a check.
+- **What if the agents are wrong?** A person still reads the proof and decides whether to merge.
+- **Can it run on my own app?** Yes, for Node and Python apps: `python3 team.py add`. The README covers it.
+
+### If something goes wrong
+
+- **"Not signed in":** run `bash .devcontainer/start.sh` in the terminal.
+- **The page won't load:** run `python3 team.py panel`, then open port 4777 from the Ports tab.
+- **A run stopped:** open the ticket. It says why, and **Continue** picks up from the last finished step.
 
 ## What each part does
 
-The agents share one model, Claude Opus 5.6, and differ in instructions, tools and which folders they may edit.
-
-| Agent | Job |
-| --- | --- |
-| Product manager | Turns the ticket into requirements that quote it, and asks when a guess would be risky |
-| Architect | Designs larger changes that touch both the server and the page |
-| Backend and frontend | Write their side of a larger change |
-| Engineer | Writes the whole change when the ticket is small |
-| QA | Proves bugs, uses the running app and writes the proof script |
-| Reviewer | Reads the change and looks for what the tests miss |
-
-Everything around the agents is ordinary code.
-
-| Part | File or folder | What it does |
+| Part | Where | What it does |
 | --- | --- | --- |
-| Referee | `team.py` | Decides who works next, sends failed work back, handles git and GitHub |
+| Orchestrator | `team.py` | Decides who works next, sends work back, handles git and GitHub |
 | Agent runner | `lib/agents.py` | Starts each agent with its own tools and spending limit |
-| Rules | `lib/rules.py`, `lib/witness.mjs` | Reject requirements that do not quote the ticket and proof that ran nothing |
-| Before and after | `lib/proof.py` | Runs the proof script on both versions |
-| Databases | `lib/databases.py` | Starts empty test databases, from this computer or Docker |
+| Rules | `lib/rules.py` | Throws out requirements and bug reports that don't hold up |
+| Proof | `lib/proof.py` | Runs the tests on both versions |
+| Databases | `lib/databases.py` | Starts empty test databases |
 | Sandbox | `lib/sandbox.py` | Limits what agent commands can read, write and reach |
-| Control room | `panel/`, `lib/panel.py` | The web page for tickets, questions and evidence |
+| Control room | `panel/`, `lib/panel.py` | The web page |
 | Agent instructions | `roles/` | One short text file per agent |
-| Sample apps | `examples/`, `projects/` | Invoices and payments, with settings and made-up data |
+| Sample apps | `examples/`, `projects/` | Invoices and payments, with made-up data |
 
-## How it was built
+## Tech stack
 
-The referee is Python with no framework. The control room is React and TypeScript, built with Vite. Proof scripts are JavaScript and drive a real browser through Playwright. The agents run through Claude Code’s command line.
-
-Four choices shaped the design:
-
-- **Code is in charge, not an agent.** An agent can forget a step or talk itself into skipping it. The referee runs the same steps every time.
-- **Proof has to run something.** Early on, some “proof” only searched the source text. A script now counts only if it opens a connection, loads the app’s code or starts a program.
-- **Small tickets get a small team.** One engineer handles a change on one side of the app, up to about ten files. The full team costs more and is saved for bigger work.
-- **Fixes stay fixed.** When a person accepts a bug fix, its test runs on every later ticket for that app.
+- Python for the orchestrator, with no framework
+- Claude Code to run the agents, on Claude Opus 5.6
+- React, TypeScript and Vite for the control room
+- Playwright to drive a real browser in tests
+- Postgres or Redis for apps that need a database
+- Git and GitHub for branches and pull requests
 
 ## Safety
 
-- Agents work on a copy of the app with made-up data. The original is never touched.
-- Their commands run in the macOS sandbox. They can write only in that copy and reach only its own test services.
-- The rest of the home folder is closed to those commands, including the file that holds the Jira token.
+- Agents work on a copy of the app with made-up data.
+- Their commands run in a sandbox. They can write only in that copy and reach only its own test services. On a Mac that's the built-in sandbox. On Linux it's bubblewrap plus a firewall.
 - Package installs can reach the internet, with install scripts turned off.
-- Agents never use git, GitHub or Jira. The referee does, and it asks before opening a pull request.
-- Each ticket stops at $25 of usage at API prices, or after three rounds of fixes.
+- Agents never touch git, GitHub or Jira. `team.py` does, and it asks before opening a pull request.
 
-## Results and limits
+## What it can't do yet
 
-The team does not write better code than a single AI agent. What it adds is proof from someone other than the author.
-
-- **Proof:** on the payments app, the proof script caught 7 of 7 planted bugs, including paying twice, and passed the correct version. This was one script on one app, with bugs chosen by the builders.
-- **Code:** on one ticket for monthly transfers, the team and a single agent both passed 21 of 21 hidden checks. The team cost $4.23 at API prices and the single agent $0.90, one try each.
-
-It runs on a Mac today and needs a Claude Code account. It works with Node and Python apps that use Postgres, Redis, SQLite or files. MySQL and MongoDB are written to run through Docker but have not been tested with a real Docker yet. It does not yet run on Linux or Windows, or support apps that need secrets or the internet to start. No one outside the project has used it yet.
+- MySQL and MongoDB are written but haven't been tested with a real Docker.
+- It doesn't run directly on Windows. Use the online version there.
+- Apps that need secrets or the internet to start aren't supported.
+- We've only measured it on a few tickets, on our own sample apps.
